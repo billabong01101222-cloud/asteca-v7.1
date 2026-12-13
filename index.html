@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ASTECA v8.4 — CAN & Drive Telemetry / Analyzer</title>
+<style>
+  :root {
+    --bg: #07111e;
+    --panel: #0e1d30;
+    --card: #132740;
+    --card2: #0b1626;
+    --text: #f1f5f9;
+    --muted: #8fa3bd;
+    --accent: #38bdf8;
+    --border: #233b59;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { margin: 0; padding: 6px; background: var(--bg); color: var(--text); font-size: 11.5px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 8px; margin-bottom: 4px; flex-wrap: wrap;
+  }
+  .brand-title { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; color: #fbbf24; line-height: 1.1; }
+  .brand-sub { font-size: 9px; color: var(--muted); }
+  .top-badges { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    background: #1e293b; border: 1px solid var(--border); color: var(--muted);
+  }
+  .badge.on { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+  .badge.sim { background: #4c1d95; border-color: #a855f7; color: #e9d5ff; }
+
+  .status-bar {
+    background: #091627; border: 1px solid #2b4c74; border-radius: 7px;
+    padding: 5px 8px; font-size: 10.5px; color: #bae6fd; margin-bottom: 5px; word-break: break-all;
+  }
+
+  .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 5px; }
+  .mode-tab {
+    padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); font-weight: 700; font-size: 11px; cursor: pointer;
+  }
+  .mode-tab.active {
+    background: linear-gradient(180deg, #0284c7, #0369a1);
+    color: #fff; border-color: #38bdf8;
+  }
+
+  button {
+    padding: 6px 7px; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;
+    font-weight: 700; font-size: 11px; color: #fff; background: #1d4ed8; cursor: pointer;
+  }
+  button.sec { background: #334155; }
+  button.ok { background: #15803d; }
+  button.rec { background: #b91c1c; }
+  button.rec.recording { background: #dc2626; box-shadow: 0 0 0 2px rgba(248,113,113,0.45); }
+  button.mark-btn { background: #991b1b; border: 1px solid #f87171; color: #fecaca; }
+  button.mark-btn.flash { background: #ef4444; color: #fff; }
+  button.warn { background: #b45309; }
+  button.cyan { background: #0e7490; }
+  button.purple { background: #6d28d9; }
+  button.teams { background: #4f46e5; }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .row-flex { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-bottom: 5px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 5px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 5px; }
+
+  input, select {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 6px; font-size: 11px;
+  }
+
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px; margin-bottom: 5px;
+  }
+  .box-title {
+    font-size: 10px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em;
+    margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+
+  .ai-toggle {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 5px; background: var(--card2); border: 1px solid var(--border); cursor: pointer;
+  }
+  .ai-toggle input { margin: 0; cursor: pointer; }
+
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px; margin-bottom: 5px;
+  }
+  @media (max-width: 760px) {
+    .telemetry-grid { grid-template-columns: 1fr; }
+  }
+
+  .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 4px; }
+  .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 4px; }
+  @media (max-width: 480px) {
+    .kpi-grid-4 { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .kpi {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 6px;
+    padding: 4px 6px; cursor: pointer; user-select: none;
+  }
+  .kpi.active-wave {
+    box-shadow: 0 0 0 1.5px #ffffff, 0 0 8px rgba(255,255,255,0.22);
+    background: #1a3556;
+  }
+  .kpi-lbl { font-size: 9.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi-sub { font-size: 8.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .wave-chip-list {
+    display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; min-height: 18px;
+  }
+  .wave-chip {
+    font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: #0b1626; border: 1px solid currentColor;
+  }
+
+  .viz-tabs { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; align-items: center; }
+  .viz-tab { padding: 4px 7px; font-size: 10px; border-radius: 5px; background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+  .viz-tab.active { background: #0369a1; color: #fff; border-color: #38bdf8; }
+
+  #waveCanvas {
+    width: 100%; height: 177px; background: #060e19; border: 1px solid var(--border);
+    border-radius: 7px; display: block;
+  }
+  #subCanvas {
+    width: 100%; height: 220px; background: #060e19; border: 1px solid var(--border);
+    border-radius: 7px; display: block;
+  }
+
+  /* CSV解析カーソル(K1/K2)パネル */
+  .analyzer-panel {
+    background: #09182b; border: 1px solid #2b547e; border-radius: 8px;
+    padding: 7px; margin-top: 6px;
+  }
+  #analyzeCanvas {
+    width: 100%; height: 210px; background: #050c17; border: 1px solid #234263;
+    border-radius: 7px; display: block; touch-action: none; cursor: crosshair;
+  }
+  .cursor-readout {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px;
+  }
+  @media (max-width: 600px) {
+    .cursor-readout { grid-template-columns: repeat(2, 1fr); }
+  }
+  .cursor-card {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px;
+  }
+  .cursor-card-lbl { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+  .cursor-card-val { font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    display: flex; align-items: center; justify-content: center; z-index: 999; padding: 12px;
+  }
+  .modal-card {
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 10px;
+    padding: 12px; width: 100%; max-width: 390px;
+  }
+  .modal-title { font-size: 13px; font-weight: 800; color: #fbbf24; margin-bottom: 8px; }
+
+  .guide-banner {
+    background: #0c233c; border: 1px solid #2563eb; border-radius: 7px;
+    padding: 6px 8px; margin-bottom: 6px; font-size: 11px; line-height: 1.35;
+  }
+  .guide-step { font-weight: 800; color: #fbbf24; font-size: 12px; }
+  .cand-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 8px; margin-bottom: 4px; display: flex; justify-content: space-between;
+    align-items: center; gap: 6px; cursor: pointer;
+  }
+  .cand-card.selected { border-color: #22c55e; background: #0f2d24; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 4px 5px; text-align: left; }
+  th { color: var(--accent); background: var(--card2); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .dump-box {
+    background: #050c16; border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px; max-height: 140px; overflow-y: auto; font-size: 10.5px; line-height: 1.35;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div>
+      <div class="brand-title">ASTECA v8.4</div>
+      <div class="brand-sub">MEASURE & ANALYZE / CAN / AI1-BRK / IMU / GPS</div>
+    </div>
+  </div>
+  <div class="top-badges">
+    <span id="osBadge" class="badge">OS: AUTO</span>
+    <span id="linkBadge" class="badge">LINK: OFF</span>
+    <span id="simBadge" class="badge sim hidden">REPLAY</span>
+  </div>
+</div>
+
+<div id="statusBar" class="status-bar">ASTECA v8.4 準備完了</div>
+
+<div class="mode-tabs">
+  <button id="tabMeasure" class="mode-tab active">1. 計測・解析モード</button>
+  <button id="tabAnalyze" class="mode-tab">2. CAN解析モード</button>
+  <button id="tabDump" class="mode-tab">3. CAN_DUMP取得・保存</button>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODE 1: 計測・解析モード -->
+<!-- ========================================================= -->
+<section id="panelMeasure">
+  <div class="box">
+    <div class="row-flex" style="margin-bottom:4px;">
+      <select id="osSelect">
+        <option value="auto">OS: 自動</option>
+        <option value="ios">iOS モード</option>
+        <option value="android">Android モード</option>
+      </select>
+      <button id="btnBle">BLE接続</button>
+      <button id="btnBleDisconnect" class="sec" disabled>BLE切断</button>
+      <select id="connTypeSelect">
+        <option value="wifi_ws">Wi-Fi WS</option>
+        <option value="wifi_http">Wi-Fi HTTP</option>
+        <option value="ble">BLEのみ</option>
+      </select>
+      <button id="btnWifiConnect" class="cyan">Wi-Fi接続</button>
+      <button id="btnWifiDisconnect" class="sec" disabled>Wi-Fi切断</button>
+    </div>
+
+    <div class="row-flex" style="margin-bottom:4px;">
+      <input id="wifiUrlInput" type="text" style="flex:1; min-width:180px;"
+             value="ws://192.168.4.1:81" placeholder="ws://192.168.4.1:81">
+    </div>
+
+    <div class="grid-5" style="margin-bottom:4px;">
+      <button id="btnSensor" class="ok">センサ開始</button>
+      <button id="btnSensorStop" class="sec" disabled>センサ停止</button>
+      <button id="btnRec" class="rec">● CSV記録</button>
+      <button id="btnSave" class="ok" disabled>CSV保存(0)</button>
+      <button id="btnBrkManual" class="warn">手動BRK:OFF</button>
+    </div>
+
+    <div class="grid-5" style="margin-bottom:0;">
+      <button id="btnCal0" class="cyan">ACC 0%</button>
+      <button id="btnCal100" class="warn">ACC 100%</button>
+      <button id="btnCalReset" class="sec">ACC初期</button>
+      <button id="btnGZero" class="sec">G 0補正</button>
+      <button id="btnGZeroClear" class="sec">G 0解除</button>
+    </div>
+
+    <div class="row-flex" style="margin-top:4px; margin-bottom:0; justify-content:space-between;">
+      <label style="font-size:10px; color:var(--muted); display:flex; align-items:center; gap:3px;">
+        サンプリング:
+        <select id="samplingMsSelect" style="padding:3px 5px; font-size:10px;">
+          <option value="10">10ms (100Hz)</option>
+          <option value="20">20ms (50Hz)</option>
+          <option value="30">30ms (33Hz)</option>
+          <option value="40">40ms (25Hz)</option>
+          <option value="50">50ms (20Hz)</option>
+        </select>
+      </label>
+      <span class="mono" style="font-size:10px; color:var(--muted);">ACC 0:<strong id="cal0Val">15.7%</strong> / 100:<strong id="cal100Val">73.3%</strong></span>
+    </div>
+  </div>
+
+  <div class="telemetry-grid">
+    <div class="box" style="margin-bottom:0;">
+      <div class="box-title">
+        <span>デジタル表示（タップで波形表示ON/OFF・複数可）</span>
+        <span id="m5MsLbl" class="mono">M5:---ms</span>
+      </div>
+
+      <div class="kpi-grid-4">
+        <div class="kpi active-wave" data-ch="spd" style="border-color:#22c55e;">
+          <div class="kpi-lbl" style="color:#22c55e;">車速 SPD</div>
+          <div id="vSpd" class="kpi-val" style="color:#22c55e;">---</div>
+          <div class="kpi-sub">km/h</div>
+        </div>
+        <div class="kpi" data-ch="rpm" style="border-color:#eab308;">
+          <div class="kpi-lbl" style="color:#eab308;">回転数 RPM</div>
+          <div id="vRpm" class="kpi-val" style="color:#eab308;">---</div>
+          <div class="kpi-sub">rpm</div>
+        </div>
+        <div class="kpi" data-ch="acc" style="border-color:#ef4444;">
+          <div class="kpi-lbl" style="color:#ef4444;">アクセル ACC</div>
+          <div id="vAcc" class="kpi-val" style="color:#ef4444;">---</div>
+          <div id="vAccSub" class="kpi-sub">RAW:---</div>
+        </div>
+        <div class="kpi" data-ch="brk" style="border-color:#f97316;">
+          <div class="kpi-lbl" style="color:#f97316;">ブレーキ BRK</div>
+          <div id="vBrk" class="kpi-val" style="color:#f97316;">OFF</div>
+          <div id="vBrkSub" class="kpi-sub">SRC:---</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4">
+        <div class="kpi" data-ch="str" style="border-color:#a855f7;">
+          <div class="kpi-lbl" style="color:#a855f7;">ステア STR</div>
+          <div id="vStr" class="kpi-val" style="color:#a855f7;">---</div>
+          <div class="kpi-sub">deg</div>
+        </div>
+        <div class="kpi" data-ch="soc" style="border-color:#10b981;">
+          <div class="kpi-lbl" style="color:#10b981;">HV SOC</div>
+          <div id="vSoc" class="kpi-val" style="color:#10b981;">---</div>
+          <div class="kpi-sub">%</div>
+        </div>
+        <div class="kpi" data-ch="wtr" style="border-color:#3b82f6;">
+          <div class="kpi-lbl" style="color:#3b82f6;">冷却水 WTR</div>
+          <div id="vWtr" class="kpi-val" style="color:#3b82f6;">---</div>
+          <div class="kpi-sub">℃</div>
+        </div>
+        <div class="kpi" data-ch="air" style="border-color:#14b8a6;">
+          <div class="kpi-lbl" style="color:#14b8a6;">吸気 AIR</div>
+          <div id="vAir" class="kpi-val" style="color:#14b8a6;">---</div>
+          <div class="kpi-sub">℃</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4">
+        <div class="kpi" data-ch="mg1" style="border-color:#ec4899;">
+          <div class="kpi-lbl" style="color:#ec4899;">MG1 RPM</div>
+          <div id="vMg1" class="kpi-val" style="color:#ec4899;">---</div>
+          <div class="kpi-sub">rpm</div>
+        </div>
+        <div class="kpi" data-ch="mg2" style="border-color:#84cc16;">
+          <div class="kpi-lbl" style="color:#84cc16;">MG2 RPM</div>
+          <div id="vMg2" class="kpi-val" style="color:#84cc16;">---</div>
+          <div class="kpi-sub">rpm</div>
+        </div>
+        <div class="kpi" data-ch="ai1" style="border-color:#06b6d4;">
+          <div id="ai1NameLbl" class="kpi-lbl" style="color:#06b6d4;">AI1:OFF</div>
+          <div id="ai1Val" class="kpi-val" style="color:#06b6d4;">OFF</div>
+          <div id="ai1Sub" class="kpi-sub">未使用(ノイズ防止)</div>
+        </div>
+        <div class="kpi" data-ch="lon" style="border-color:#38bdf8;">
+          <div class="kpi-lbl" style="color:#38bdf8;">前後G Lon</div>
+          <div id="sLonG" class="kpi-val" style="color:#38bdf8;">0.000</div>
+          <div class="kpi-sub">G</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4" style="margin-bottom:4px;">
+        <div class="kpi" data-ch="lat" style="border-color:#fb923c;">
+          <div class="kpi-lbl" style="color:#fb923c;">左右G Lat</div>
+          <div id="sLatG" class="kpi-val" style="color:#fb923c;">0.000</div>
+          <div class="kpi-sub">G</div>
+        </div>
+        <div class="kpi" data-ch="yaw" style="border-color:#facc15;">
+          <div class="kpi-lbl" style="color:#facc15;">ヨー Yaw</div>
+          <div id="sYaw" class="kpi-val" style="color:#facc15;">0.0</div>
+          <div class="kpi-sub">deg/s</div>
+        </div>
+        <div class="kpi" data-ch="gpsspd" style="border-color:#2dd4bf;">
+          <div class="kpi-lbl" style="color:#2dd4bf;">GPS速度</div>
+          <div id="sGpsSpd" class="kpi-val" style="color:#2dd4bf;">---</div>
+          <div id="sGpsPos" class="kpi-sub">---,---</div>
+        </div>
+        <div class="kpi" style="border-color:#94a3b8; cursor:default;">
+          <div class="kpi-lbl" style="color:#94a3b8;">シフト / EV</div>
+          <div id="vState" class="kpi-val" style="color:#e2e8f0; font-size:11.5px;">-- / EV:-1</div>
+          <div id="gpsFixLbl" class="kpi-sub">GPS:--</div>
+        </div>
+      </div>
+
+      <div id="customChKpiGrid" class="kpi-grid-3" style="margin-bottom:0;"></div>
+    </div>
+
+    <div class="box" style="margin-bottom:0;">
+      <div class="row-flex" style="margin-bottom:3px;">
+        <button id="btnMark" class="mark-btn" style="flex:1; padding:6px;">🚩 マーキング (赤線1本)</button>
+        <button id="btnClearWaveCh" class="sec" style="padding:6px 8px; font-size:10px;">波形全解除</button>
+      </div>
+      <div id="waveActiveChips" class="wave-chip-list"></div>
+      <canvas id="waveCanvas" width="460" height="177"></canvas>
+
+      <div class="viz-tabs" style="margin-top:6px;">
+        <button id="vizGBall" class="viz-tab active">G-BALL</button>
+        <button id="vizMap" class="viz-tab">MAP</button>
+        <label style="font-size:10px; color:var(--muted);">
+          G上限:
+          <select id="gMaxSelect" style="padding:2px 4px; font-size:10px;">
+            <option value="0.5">0.5G</option>
+            <option value="1.0" selected>1G</option>
+            <option value="1.5">1.5G</option>
+          </select>
+        </label>
+        <label style="font-size:10px; color:var(--muted);">
+          軌跡:
+          <select id="gTrailSecSelect" style="padding:2px 4px; font-size:10px;">
+            <option value="5">5秒</option>
+            <option value="10">10秒</option>
+            <option value="15" selected>15秒</option>
+          </select>
+        </label>
+        <button id="btnResetGpsTrack" class="warn" style="margin-left:auto; padding:3px 7px; font-size:10px;">GPS軌跡リセット</button>
+      </div>
+      <canvas id="subCanvas" width="460" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- CSV 読み込み＆カーソル(K1/K2)解析セクション -->
+  <div class="analyzer-panel">
+    <div class="box-title" style="margin-bottom:5px;">
+      <span>CSV ログ読み込み & カーソル解析（K1 / K2 ドラッグ移動・区間拡大・画像/CSV保存）</span>
+      <span id="csvLoadedInfo" class="mono" style="color:#fbbf24;">CSV未読込</span>
+    </div>
+
+    <div class="row-flex">
+      <label class="cyan" style="padding:6px 8px; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer;">
+        📂 取得CSVを読込
+        <input id="csvAnalyzeInput" type="file" accept=".csv,.txt" style="display:none;">
+      </label>
+      <button id="btnLoadCurrentLog" class="sec" disabled>直近記録ログを解析に読込</button>
+
+      <label style="color:var(--muted); font-size:10.5px;">解析ch:
+        <select id="analyzeChSelect"></select>
+      </label>
+
+      <button id="btnZoomK1K2" class="purple" disabled>🔍 K1〜K2 拡大</button>
+      <button id="btnZoomReset" class="sec" disabled>全体表示</button>
+      <button id="btnSaveAnalysisPng" class="ok" disabled>🖼 画像保存(PNG)</button>
+      <button id="btnSaveSliceCsv" class="cyan" disabled>✂️ K1〜K2 CSV保存</button>
+    </div>
+
+    <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">
+      操作ヒント: <strong>K1（黄線）</strong>・<strong>K2（橙線）</strong>のラインまたは上部つまみをドラッグして移動できます。
+    </div>
+
+    <canvas id="analyzeCanvas" width="840" height="210"></canvas>
+
+    <div class="cursor-readout">
+      <div class="cursor-card" style="border-color:#eab308;">
+        <div class="cursor-card-lbl" style="color:#eab308;">K1 カーソル値</div>
+        <div id="k1ValReadout" class="cursor-card-val" style="color:#eab308;">---</div>
+        <div id="k1TimeReadout" class="mono" style="font-size:9px; color:var(--muted);">t = --- s</div>
+      </div>
+      <div class="cursor-card" style="border-color:#fb923c;">
+        <div class="cursor-card-lbl" style="color:#fb923c;">K2 カーソル値</div>
+        <div id="k2ValReadout" class="cursor-card-val" style="color:#fb923c;">---</div>
+        <div id="k2TimeReadout" class="mono" style="font-size:9px; color:var(--muted);">t = --- s</div>
+      </div>
+      <div class="cursor-card" style="border-color:#38bdf8;">
+        <div class="cursor-card-lbl" style="color:#38bdf8;">値差分 (K2 - K1)</div>
+        <div id="kDiffValReadout" class="cursor-card-val" style="color:#38bdf8;">---</div>
+        <div id="kMinMaxReadout" class="mono" style="font-size:9px; color:var(--muted);">区間Min/Max: ---</div>
+      </div>
+      <div class="cursor-card" style="border-color:#22c55e;">
+        <div class="cursor-card-lbl" style="color:#22c55e;">K1 - K2 経過時間</div>
+        <div id="kDurationReadout" class="cursor-card-val" style="color:#22c55e;">--- s</div>
+        <div id="kSampleCountReadout" class="mono" style="font-size:9px; color:var(--muted);">区間サンプル: 0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI1 (Brake only, AI2 removed) -->
+  <div class="box" style="margin-top:5px; margin-bottom:0;">
+    <div class="box-title" style="margin-bottom:3px;">
+      <span>AI1 ブレーキ入力設定（通常OFF・センサ接続時のみON）</span>
+      <label class="ai-toggle" style="color:#06b6d4;"><input id="ai1EnabledChk" type="checkbox"> AI1 有効</label>
+    </div>
+    <div class="row-flex" style="margin-bottom:0;">
+      <span class="mono">AI1</span>
+      <input id="ai1NameInput" type="text" value="TAPE_BRK" style="width:86px;">
+      <input id="ai1OffsetInput" type="number" step="any" value="0" style="width:58px;" placeholder="0点">
+      <input id="ai1LsbInput" type="number" step="any" value="1" style="width:58px;" placeholder="LSB">
+      <input id="ai1UnitInput" type="text" value="bool" style="width:50px;" placeholder="単位">
+      <button id="btnApplyAi" class="ok" style="padding:4px 10px;">反映</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- MODE 2: CAN解析モード（ノイズ低減ロジック強化版） -->
+<!-- ========================================================= -->
+<section id="panelAnalyze" class="hidden">
+  <div class="box">
+    <div class="box-title">
+      <span>CAN ステップ操作解析 & ノイズ低減候補選出</span>
+      <span id="canActiveIdsLbl" class="mono">監視ID数: 0</span>
+    </div>
+
+    <div class="row-flex">
+      <label style="color:var(--muted);">対象ch:</label>
+      <select id="targetChSelect">
+        <option value="steer">ステアリング (STEER)</option>
+        <option value="brake">ブレーキ (BRAKE)</option>
+        <option value="accel">アクセル (ACCEL)</option>
+        <option value="drive_mode">ドライブモード (DRIVE_MODE)</option>
+        <option value="custom1">汎用 ch1</option>
+      </select>
+
+      <span id="customChMetaBox" class="row-flex hidden" style="margin-bottom:0;">
+        <input id="customChNameInput" type="text" placeholder="汎用ch名" style="width:120px;">
+        <select id="customChTypeSelect">
+          <option value="pct">パーセント (%)</option>
+          <option value="onoff">オン/オフ (ON/OFF)</option>
+        </select>
+      </span>
+
+      <button id="btnStartScan" class="cyan">CAN解析 開始</button>
+      <button id="btnClearScan" class="sec">解析リセット</button>
+    </div>
+
+    <div class="row-flex" style="font-size:10px; color:var(--muted);">
+      <label>最小変化幅:
+        <input id="minDeltaInput" type="number" min="1" max="250" value="4" style="width:48px; padding:2px 4px; font-size:10px;">
+      </label>
+      <label><input id="ignoreCounterChk" type="checkbox" checked> 常時変動カウンタを除外</label>
+      <span style="color:#93c5fd;">※各ステップ直近フレームの中央値＆再現性スコアで順位付け</span>
+    </div>
+
+    <div class="guide-banner">
+      <div id="guideStepTitle" class="guide-step">手順 1</div>
+      <div id="guideStepDesc" style="color:var(--muted); margin-top:2px;">操作を安定させた状態で「この状態で記録」を押します。</div>
+      <div class="row-flex" style="margin-top:5px; margin-bottom:0;">
+        <button id="btnRecordStep" class="warn">この状態で記録 (次へ)</button>
+        <button id="btnResetSteps" class="sec">手順を最初から</button>
+        <span id="stepLogSummary" class="mono" style="color:var(--cyan);">記録ステップ: 0</span>
+      </div>
+    </div>
+
+    <div class="box-title"><span>ノイズ除去後の上位5候補（クリックで選択）</span></div>
+    <div id="top5CandidatesList"></div>
+
+    <div class="box-title"><span>キャリブレーション & チャンネル登録</span></div>
+    <div class="row-flex">
+      <label>ID: <input id="chCanIdInput" type="text" placeholder="250" style="width:58px;" class="mono"></label>
+      <label>Byte: <input id="chByteIdxInput" type="number" min="0" max="7" value="0" style="width:46px;"></label>
+      <label>MIN: <input id="chMinValInput" type="number" step="any" value="0" style="width:56px;"></label>
+      <label>MID: <input id="chMidValInput" type="number" step="any" value="128" style="width:56px;"></label>
+      <label>MAX: <input id="chMaxValInput" type="number" step="any" value="255" style="width:56px;"></label>
+      <label>LSB: <input id="chLsbInput" type="number" step="any" value="1" style="width:52px;"></label>
+    </div>
+
+    <div class="row-flex" style="margin-bottom:0;">
+      <button id="btnRegisterCh" class="ok">チャンネルとして登録</button>
+      <button id="btnGoMeasureApply" class="purple">計測画面へ移行・反映 ➔</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-title"><span>登録済みチャンネル一覧</span></div>
+    <table>
+      <thead>
+        <tr><th>チャンネル名</th><th>種別</th><th>ID/Byte</th><th>MIN/MID/MAX</th><th>LSB</th><th>削除</th></tr>
+      </thead>
+      <tbody id="registeredChBody">
+        <tr><td colspan="6" style="color:var(--muted);">未登録</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- MODE 3: CAN_DUMP取得・保存 & PCオフライン再生モード       -->
+<!-- ========================================================= -->
+<section id="panelDump" class="hidden">
+  <div class="box">
+    <div class="box-title">
+      <span>CAN_DUMP 名前付き保存 & オフライン再生</span>
+      <span id="dumpCountLbl" class="mono">DUMP: 0行</span>
+    </div>
+    <div class="row-flex">
+      <label style="color:var(--muted); font-size:10.5px;">保存ファイル名:</label>
+      <input id="dumpFileNameInput" type="text" class="mono" style="flex:1; min-width:170px;"
+             value="asteca_dump" placeholder="例: prius_accel_test1">
+      <span class="mono" style="font-size:10px; color:var(--muted);">.csv</span>
+    </div>
+    <div class="grid-4">
+      <button id="btnDumpStart" class="rec">● DUMP記録</button>
+      <button id="btnDumpDownload" class="ok" disabled>名前を付けて保存</button>
+      <button id="btnDumpClear" class="sec">DUMPクリア</button>
+      <label class="sec" style="padding:6px 7px; border-radius:6px; text-align:center; font-weight:700; font-size:11px; cursor:pointer;">
+        ログ読込
+        <input id="dumpFileInput" type="file" accept=".csv,.txt,.log" style="display:none;">
+      </label>
+    </div>
+    <div class="row-flex" style="margin-bottom:0;">
+      <button id="btnReplayToggle" class="purple" disabled>▶ DUMP再生 開始</button>
+      <label style="color:var(--muted);">倍率:
+        <select id="replaySpeedSelect">
+          <option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option>
+        </select>
+      </label>
+      <label style="color:var(--muted);"><input id="replayLoopChk" type="checkbox" checked> ループ</label>
+      <span id="replayProgressLbl" class="mono" style="color:var(--cyan);">0 / 0</span>
+    </div>
+  </div>
+  <div class="box">
+    <div class="box-title"><span>LIVE / REPLAY DUMP STREAM</span><span class="mono">ms,id,dlc,b0..b7</span></div>
+    <div id="dumpStreamBox" class="dump-box mono">待機中...</div>
+  </div>
+</section>
+
+<!-- SAVE & SHARE DESTINATION MODAL -->
+<div id="saveModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-title">CSV 保存先・送信先を選択</div>
+    <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
+      保存行数: <strong id="modalRowCount">0</strong> 行
+    </div>
+    <div style="margin-bottom:6px;">
+      <label style="display:block; font-size:10.5px; color:var(--muted); margin-bottom:2px;">ファイル名（.csvは自動付与）</label>
+      <input id="measureCsvNameInput" type="text" class="mono" style="width:100%;" value="asteca_log">
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="display:block; font-size:10.5px; color:var(--muted); margin-bottom:2px;">共有・送信メモ（Teams等）</label>
+      <input id="shareMemoInput" type="text" style="width:100%;" value="ASTECA 計測ログを共有します">
+    </div>
+    <div style="display:grid; gap:6px;">
+      <button id="saveToDeviceBtn" class="ok">📱 デバイスに保存 (.csv)</button>
+      <button id="shareCsvFileBtn" class="teams">📤 共有シートで送信（Teams / ドライブ等）</button>
+      <button id="saveToGDriveBtn" class="cyan">☁️ Googleドライブへ保存（CSV DL＋Drive開く）</button>
+      <button id="saveToOneDriveBtn" class="purple">☁️ OneDriveへ保存（CSV DL＋OneDrive開く）</button>
+      <button id="closeSaveModalBtn" class="sec">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const TX_CHAR_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const STORAGE_KEY_ACC = 'asteca_acc_cal_v1';
+const STORAGE_KEY_AI  = 'asteca_ai1_cfg_v1';
+const STORAGE_KEY_REG = 'asteca_reg_ch_v1';
+const STORAGE_KEY_SMP = 'asteca_sampling_ms_v1';
+
+const $ = (id) => document.getElementById(id);
+function setStatus(msg) { $('statusBar').textContent = msg; }
+
+function sanitizeBaseName(raw, fallback) {
+  const cleaned = String(raw || '').trim().replace(/\.csv$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
+  return (cleaned || fallback) + '.csv';
+}
+
+async function saveTextWithPickerOrDownload(content, suggestedName, mimeType = 'text/csv;charset=utf-8;') {
+  const fname = sanitizeBaseName(suggestedName, 'asteca_export');
+  const blob = new Blob([content], { type: mimeType });
+  if (typeof window.showSaveFilePicker === 'function') {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fname,
+        types: [{ description: 'CSV File', accept: { 'text/csv': ['.csv'] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return handle.name || fname;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return fname;
+}
+
+const CH_COLORS = {
+  spd:    { label: '車速 SPD',     color: '#22c55e', minSpan: 10 },
+  rpm:    { label: '回転数 RPM',   color: '#eab308', minSpan: 500 },
+  acc:    { label: 'アクセル ACC', color: '#ef4444', minSpan: 10 },
+  brk:    { label: 'ブレーキ BRK', color: '#f97316', minSpan: 1 },
+  str:    { label: 'ステア STR',   color: '#a855f7', minSpan: 20 },
+  soc:    { label: 'HV SOC',       color: '#10b981', minSpan: 10 },
+  wtr:    { label: '冷却水 WTR',   color: '#3b82f6', minSpan: 10 },
+  air:    { label: '吸気 AIR',     color: '#14b8a6', minSpan: 10 },
+  mg1:    { label: 'MG1 RPM',      color: '#ec4899', minSpan: 500 },
+  mg2:    { label: 'MG2 RPM',      color: '#84cc16', minSpan: 500 },
+  ai1:    { label: 'AI1',          color: '#06b6d4', minSpan: 1 },
+  lon:    { label: '前後G Lon',    color: '#38bdf8', minSpan: 0.2 },
+  lat:    { label: '左右G Lat',    color: '#fb923c', minSpan: 0.2 },
+  yaw:    { label: 'ヨー Yaw',     color: '#facc15', minSpan: 30 },
+  gpsspd: { label: 'GPS速度',      color: '#2dd4bf', minSpan: 10 }
+};
+const CUSTOM_PALETTE = ['#38bdf8', '#f43f5e', '#a3e635', '#fbbf24', '#818cf8'];
+
+const selectedWaveChannels = new Set(['spd']);
+let accCal = { minRaw: 15.7, maxRaw: 73.3 };
+let ai1Cfg = { enabled: false, name: 'TAPE_BRK', offset: 0, lsb: 1, unit: 'bool' };
+let registeredChannels = [];
+let samplingMs = 10;
+
+function normalizeSamplingMs(v) {
+  const n = Number(v);
+  return [10, 20, 30, 40, 50].includes(n) ? n : 10;
+}
+
+function loadConfigs() {
+  try {
+    const a = JSON.parse(localStorage.getItem(STORAGE_KEY_ACC) || 'null');
+    if (a && typeof a.minRaw === 'number' && typeof a.maxRaw === 'number') accCal = a;
+    const i = JSON.parse(localStorage.getItem(STORAGE_KEY_AI) || 'null');
+    if (i) ai1Cfg = { ...ai1Cfg, ...i, enabled: Boolean(i.enabled) };
+    const r = JSON.parse(localStorage.getItem(STORAGE_KEY_REG) || 'null');
+    if (Array.isArray(r)) registeredChannels = r;
+    const s = localStorage.getItem(STORAGE_KEY_SMP);
+    if (s !== null) samplingMs = normalizeSamplingMs(s);
+  } catch (_) {}
+}
+
+function saveConfigs() {
+  try {
+    localStorage.setItem(STORAGE_KEY_ACC, JSON.stringify(accCal));
+    localStorage.setItem(STORAGE_KEY_AI, JSON.stringify(ai1Cfg));
+    localStorage.setItem(STORAGE_KEY_REG, JSON.stringify(registeredChannels));
+    localStorage.setItem(STORAGE_KEY_SMP, String(samplingMs));
+  } catch (_) {}
+}
+
+const state = {
+  m5Ms: '', spd: '', rpm: '', accRaw: '', accCalVal: '',
+  soc: '', wtr: '', air: '', mg1: '', mg2: '',
+  ev: '', brkRaw: '', brkDisplay: '0', brkSource: 'NONE', shift: '--',
+  steerDeg: '',
+  ai1Raw: 0, ai1Calc: '',
+  lonGNum: 0, latGNum: 0, smoothLonG: 0, smoothLatG: 0,
+  lonG: '0.000', latG: '0.000',
+  lonZero: 0, latZero: 0, yawDegS: '0.0',
+  gpsSpdKmh: '', lat: '', lon: '',
+  markerCounter: 0, pendingMarkerSingle: ''
+};
+
+const gpsTrack = [];
+const waveSeries = [];
+const gBallTrail = [];
+
+let bleDevice = null;
+let bleCharacteristic = null;
+let bleBuffer = '';
+let wsSocket = null;
+let httpPollTimer = null;
+
+let motionHandler = null;
+let geoWatchId = null;
+let sensorRunning = false;
+
+let isRecording = false;
+let logRows = [];
+let logTimer = null;
+let manualBrakeOn = false;
+const BRAKE_DECEL_G_THRESHOLD = -0.12;
+
+function detectEffectiveOs() {
+  const sel = $('osSelect').value;
+  if (sel !== 'auto') return sel;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'ios' : 'android';
+}
+function refreshOsBadge() { $('osBadge').textContent = `OS: ${detectEffectiveOs().toUpperCase()}`; }
+$('osSelect').addEventListener('change', refreshOsBadge);
+
+function setLinkStatus(on, label) {
+  $('linkBadge').textContent = label || (on ? 'LINK: ON' : 'LINK: OFF');
+  $('linkBadge').classList.toggle('on', on);
+}
+
+function switchMode(mode) {
+  $('tabMeasure').classList.toggle('active', mode === 'measure');
+  $('tabAnalyze').classList.toggle('active', mode === 'analyze');
+  $('tabDump').classList.toggle('active', mode === 'dump');
+  $('panelMeasure').classList.toggle('hidden', mode !== 'measure');
+  $('panelAnalyze').classList.toggle('hidden', mode !== 'analyze');
+  $('panelDump').classList.toggle('hidden', mode !== 'dump');
+}
+$('tabMeasure').addEventListener('click', () => switchMode('measure'));
+$('tabAnalyze').addEventListener('click', () => switchMode('analyze'));
+$('tabDump').addEventListener('click', () => switchMode('dump'));
+
+function getChannelMeta(chKey) {
+  const reg = registeredChannels.find((r) => `reg_${r.name}` === chKey);
+  if (reg) return { label: reg.name, color: reg._color || '#fbbf24', minSpan: reg.kind === 'onoff' ? 1 : 10 };
+  const base = CH_COLORS[chKey] || { label: chKey, color: '#38bdf8', minSpan: 10 };
+  const lbl = chKey === 'ai1' ? (ai1Cfg.enabled ? `AI1:${ai1Cfg.name}` : 'AI1:OFF') : base.label;
+  return { label: lbl, color: base.color, minSpan: base.minSpan };
+}
+
+function refreshWaveSelectionUi() {
+  document.querySelectorAll('.kpi[data-ch]').forEach((card) => {
+    card.classList.toggle('active-wave', selectedWaveChannels.has(card.getAttribute('data-ch')));
+  });
+  const chipBox = $('waveActiveChips');
+  if (!selectedWaveChannels.size) {
+    chipBox.innerHTML = '<span style="font-size:10px; color:var(--muted);">波形表示: なし</span>';
+    return;
+  }
+  chipBox.innerHTML = Array.from(selectedWaveChannels).map((chKey) => {
+    const m = getChannelMeta(chKey);
+    return `<span class="wave-chip" style="color:${m.color};">${m.label}</span>`;
+  }).join('');
+}
+
+function bindDigitalCardClicks() {
+  document.querySelectorAll('.kpi[data-ch]').forEach((card) => {
+    card.onclick = () => {
+      const ch = card.getAttribute('data-ch');
+      if (!ch) return;
+      if (selectedWaveChannels.has(ch)) selectedWaveChannels.delete(ch);
+      else selectedWaveChannels.add(ch);
+      refreshWaveSelectionUi();
+    };
+  });
+}
+
+$('btnClearWaveCh').addEventListener('click', () => {
+  selectedWaveChannels.clear();
+  refreshWaveSelectionUi();
+});
+
+function refreshAccCalUi() {
+  $('cal0Val').textContent = `${accCal.minRaw.toFixed(1)}%`;
+  $('cal100Val').textContent = `${accCal.maxRaw.toFixed(1)}%`;
+}
+function calcAccel(rawStr) {
+  if (rawStr === '' || rawStr === null || isNaN(Number(rawStr))) return '';
+  const raw = Number(rawStr);
+  const span = accCal.maxRaw - accCal.minRaw;
+  if (Math.abs(span) < 0.01) return raw.toFixed(1);
+  return Math.max(0, Math.min(100, ((raw - accCal.minRaw) / span) * 100.0)).toFixed(1);
+}
+function updateAccelUi() {
+  state.accCalVal = calcAccel(state.accRaw);
+  $('vAcc').textContent = state.accCalVal !== '' ? `${state.accCalVal}%` : '---';
+  $('vAccSub').textContent = state.accRaw !== '' ? `RAW:${Number(state.accRaw).toFixed(1)}%` : 'RAW:---';
+}
+
+$('btnCal0').addEventListener('click', () => {
+  if (state.accRaw === '' || isNaN(Number(state.accRaw))) return;
+  accCal.minRaw = Number(state.accRaw); saveConfigs(); refreshAccCalUi(); updateAccelUi();
+});
+$('btnCal100').addEventListener('click', () => {
+  if (state.accRaw === '' || isNaN(Number(state.accRaw))) return;
+  accCal.maxRaw = Number(state.accRaw); saveConfigs(); refreshAccCalUi(); updateAccelUi();
+});
+$('btnCalReset').addEventListener('click', () => {
+  accCal = { minRaw: 15.7, maxRaw: 73.3 }; saveConfigs(); refreshAccCalUi(); updateAccelUi();
+});
+
+function refreshAi1Ui() {
+  $('ai1EnabledChk').checked = Boolean(ai1Cfg.enabled);
+  $('ai1NameInput').value = ai1Cfg.name;
+  $('ai1OffsetInput').value = ai1Cfg.offset;
+  $('ai1LsbInput').value = ai1Cfg.lsb;
+  $('ai1UnitInput').value = ai1Cfg.unit;
+  updateAi1Value(); updateBrakeUi(); refreshWaveSelectionUi();
+}
+
+function updateAi1Value() {
+  if (!ai1Cfg.enabled) {
+    state.ai1Calc = '';
+    $('ai1NameLbl').textContent = 'AI1:OFF';
+    $('ai1Val').textContent = 'OFF';
+    $('ai1Sub').textContent = '未使用(ノイズ防止)';
+  } else {
+    const c1 = (Number(state.ai1Raw) - Number(ai1Cfg.offset)) * Number(ai1Cfg.lsb);
+    state.ai1Calc = ai1Cfg.unit === 'bool' ? (c1 !== 0 ? 1 : 0) : Number(c1.toFixed(2));
+    $('ai1NameLbl').textContent = `AI1:${ai1Cfg.name}`;
+    $('ai1Val').textContent = ai1Cfg.unit === 'bool' ? (state.ai1Calc ? 'ON(1)' : 'OFF(0)') : `${state.ai1Calc}`;
+    $('ai1Sub').textContent = `RAW:${state.ai1Raw} ${ai1Cfg.unit}`;
+  }
+}
+
+function applyAi1Form() {
+  ai1Cfg = {
+    enabled: $('ai1EnabledChk').checked,
+    name: $('ai1NameInput').value.trim() || 'TAPE_BRK',
+    offset: Number($('ai1OffsetInput').value) || 0,
+    lsb: Number($('ai1LsbInput').value) || 1,
+    unit: $('ai1UnitInput').value.trim() || 'bool'
+  };
+  saveConfigs(); refreshAi1Ui();
+}
+
+$('ai1EnabledChk').addEventListener('change', applyAi1Form);
+$('btnApplyAi').addEventListener('click', () => { applyAi1Form(); setStatus('AI1ブレーキ設定を反映しました'); });
+
+function updateBrakeUi() {
+  const canBrk = Number(state.brkRaw);
+  if (state.brkRaw !== '' && (canBrk === 0 || canBrk === 1)) {
+    state.brkDisplay = String(canBrk); state.brkSource = 'M5_CAN';
+  } else if (ai1Cfg.enabled && ai1Cfg.unit === 'bool' && Number(state.ai1Calc) === 1) {
+    state.brkDisplay = '1'; state.brkSource = 'AI1_BRK';
+  } else if (manualBrakeOn) {
+    state.brkDisplay = '1'; state.brkSource = 'MANUAL';
+  } else if (state.lonGNum <= BRAKE_DECEL_G_THRESHOLD) {
+    state.brkDisplay = '1'; state.brkSource = 'DECEL_G';
+  } else {
+    state.brkDisplay = '0'; state.brkSource = 'IDLE';
+  }
+  const on = state.brkDisplay === '1';
+  $('vBrk').textContent = on ? 'ON(1)' : 'OFF(0)';
+  $('vBrkSub').textContent = `SRC:${state.brkSource}`;
+}
+
+$('btnBrkManual').addEventListener('click', () => {
+  manualBrakeOn = !manualBrakeOn;
+  $('btnBrkManual').textContent = `手動BRK:${manualBrakeOn ? 'ON' : 'OFF'}`;
+  updateBrakeUi();
+});
+$('btnGZero').addEventListener('click', () => { state.lonZero += state.lonGNum; state.latZero += state.latGNum; setStatus('G 0補正を適用しました'); });
+$('btnGZeroClear').addEventListener('click', () => { state.lonZero = 0; state.latZero = 0; setStatus('G 0補正を解除しました'); });
+$('btnMark').addEventListener('click', () => {
+  state.markerCounter += 1;
+  state.pendingMarkerSingle = `M${state.markerCounter}`;
+  $('btnMark').classList.add('flash');
+  setTimeout(() => $('btnMark').classList.remove('flash'), 180);
+});
+$('btnResetGpsTrack').addEventListener('click', () => { gpsTrack.length = 0; });
+
+// BLE
+function setBleUiConnected(connected) { $('btnBle').disabled = connected; $('btnBleDisconnect').disabled = !connected; }
+$('btnBle').addEventListener('click', async () => {
+  try {
+    if (!navigator.bluetooth) { setStatus('Web Bluetooth 非対応環境です'); return; }
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'PRIUS_CAN' }],
+      optionalServices: [SERVICE_UUID]
+    });
+    bleDevice = device;
+    device.addEventListener('gattserverdisconnected', () => {
+      bleCharacteristic = null; setBleUiConnected(false); setLinkStatus(false, 'BLE:OFF');
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    const char = await service.getCharacteristic(TX_CHAR_UUID);
+    bleCharacteristic = char;
+    await char.startNotifications();
+    char.addEventListener('characteristicvaluechanged', (e) => {
+      bleBuffer += new TextDecoder().decode(e.target.value);
+      const lines = bleBuffer.split('\n');
+      bleBuffer = lines.pop();
+      lines.forEach((ln) => handleIncomingPayload(ln.trim()));
+    });
+    setBleUiConnected(true); setLinkStatus(true, 'BLE:ON'); setStatus('BLE接続完了');
+  } catch (err) {
+    setBleUiConnected(false); setStatus('BLEエラー: ' + err.message);
+  }
+});
+$('btnBleDisconnect').addEventListener('click', () => {
+  try { if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } catch (_) {}
+  bleCharacteristic = null; setBleUiConnected(false); setLinkStatus(false, 'BLE:OFF');
+});
+
+// Wi-Fi WS / HTTP
+function setWifiUiConnected(connected) { $('btnWifiDisconnect').disabled = !connected; }
+$('btnWifiConnect').addEventListener('click', () => {
+  const url = $('wifiUrlInput').value.trim();
+  const mode = $('connTypeSelect').value;
+  if (!url) return;
+  if (mode === 'wifi_ws') {
+    if (wsSocket) wsSocket.close();
+    wsSocket = new WebSocket(url);
+    wsSocket.onopen = () => { setWifiUiConnected(true); setLinkStatus(true, 'WIFI:ON'); setStatus(`Wi-Fi WS接続: ${url}`); };
+    wsSocket.onmessage = (ev) => String(ev.data).split('\n').forEach((ln) => handleIncomingPayload(ln.trim()));
+    wsSocket.onerror = () => setStatus(`Wi-Fi WS接続エラー: ${url}`);
+    wsSocket.onclose = () => { setWifiUiConnected(false); setLinkStatus(false, 'WIFI:OFF'); setStatus('Wi-Fi WS切断'); };
+  } else if (mode === 'wifi_http') {
+    if (httpPollTimer) clearInterval(httpPollTimer);
+    setWifiUiConnected(true); setLinkStatus(true, 'HTTP:ON');
+    httpPollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        const txt = await res.text();
+        txt.split('\n').forEach((ln) => handleIncomingPayload(ln.trim()));
+      } catch (_) {}
+    }, 100);
+  } else {
+    setStatus('接続種別を Wi-Fi WS または Wi-Fi HTTP に選択してください');
+  }
+});
+$('btnWifiDisconnect').addEventListener('click', () => {
+  if (wsSocket) { wsSocket.close(); wsSocket = null; }
+  if (httpPollTimer) { clearInterval(httpPollTimer); httpPollTimer = null; }
+  setWifiUiConnected(false); setLinkStatus(Boolean(bleCharacteristic), bleCharacteristic ? 'BLE:ON' : 'LINK:OFF');
+});
+
+function handleIncomingPayload(raw) {
+  if (!raw) return;
+  const p = raw.split(',');
+  if (p[0] === 'DUMP' && p.length >= 5) {
+    const dlc = Math.min(8, parseInt(p[3], 10) || 8);
+    const bytes = [];
+    for (let i = 0; i < dlc; i++) bytes.push((parseInt(p[4 + i], 16) || 0) & 0xff);
+    processDumpFrame(p[1], p[2].toUpperCase(), bytes);
+    return;
+  }
+  if (p.length >= 15) applySummaryFields(p);
+}
+
+function applySummaryFields(p) {
+  state.m5Ms   = p[0];
+  state.spd    = parseFloat(p[1]) >= 0 ? p[1] : '';
+  state.rpm    = parseFloat(p[2]) >= 0 ? p[2] : '';
+  state.accRaw = parseFloat(p[3]) >= 0 ? p[3] : '';
+  state.soc    = parseFloat(p[4]) >= 0 ? p[4] : '';
+  state.wtr    = parseFloat(p[5]) > -90 ? p[5] : '';
+  state.air    = parseFloat(p[6]) > -90 ? p[6] : '';
+  state.mg1    = p[9];
+  state.mg2    = p[10];
+  state.ev     = p[12];
+  state.brkRaw = p[13];
+  state.shift  = p[14] || '--';
+  if (p[15] !== undefined && p[15] !== '') state.ai1Raw = Number(p[15]) || 0;
+
+  updateAccelUi(); updateAi1Value(); updateBrakeUi();
+
+  $('m5MsLbl').textContent = `M5:${state.m5Ms || '---'}ms`;
+  $('vSpd').textContent = state.spd || '---';
+  $('vRpm').textContent = state.rpm || '---';
+  $('vSoc').textContent = state.soc || '---';
+  $('vWtr').textContent = state.wtr || '---';
+  $('vAir').textContent = state.air || '---';
+  $('vMg1').textContent = state.mg1 || '---';
+  $('vMg2').textContent = state.mg2 || '---';
+  $('vState').textContent = `${state.shift} / EV:${state.ev}`;
+}
+
+// Sensors
+$('btnSensor').addEventListener('click', async () => {
+  const os = detectEffectiveOs();
+  try {
+    if (os === 'ios' && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res !== 'granted') { setStatus('iOSセンサ権限が許可されませんでした'); return; }
+    }
+  } catch (e) { setStatus('センサ許可エラー: ' + e.message); }
+
+  if (!sensorRunning) {
+    sensorRunning = true;
+    $('btnSensor').disabled = true; $('btnSensorStop').disabled = false;
+
+    motionHandler = (e) => {
+      const a = (e.acceleration && e.acceleration.x !== null) ? e.acceleration : e.accelerationIncludingGravity;
+      if (a && a.x !== null && a.y !== null) {
+        state.lonGNum = (a.y / 9.80665) - state.lonZero;
+        state.latGNum = (a.x / 9.80665) - state.latZero;
+        state.lonG = state.lonGNum.toFixed(3); state.latG = state.latGNum.toFixed(3);
+        $('sLonG').textContent = state.lonG; $('sLatG').textContent = state.latG;
+        updateBrakeUi();
+      }
+      if (e.rotationRate && e.rotationRate.alpha !== null) {
+        state.yawDegS = Number(e.rotationRate.alpha).toFixed(1);
+        $('sYaw').textContent = state.yawDegS;
+      }
+    };
+    window.addEventListener('devicemotion', motionHandler);
+
+    if ('geolocation' in navigator) {
+      geoWatchId = navigator.geolocation.watchPosition((pos) => {
+        const c = pos.coords;
+        $('gpsFixLbl').textContent = `±${Math.round(c.accuracy || 0)}m`;
+        state.lat = c.latitude.toFixed(6); state.lon = c.longitude.toFixed(6);
+        gpsTrack.push({ lat: c.latitude, lon: c.longitude });
+        state.gpsSpdKmh = c.speed !== null ? (c.speed * 3.6).toFixed(1) : '';
+        $('sGpsSpd').textContent = state.gpsSpdKmh || '---';
+        $('sGpsPos').textContent = `${state.lat},${state.lon}`;
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 500 });
+    }
+    setStatus('スマホセンサ開始');
+  }
+});
+
+$('btnSensorStop').addEventListener('click', () => {
+  if (!sensorRunning) return;
+  sensorRunning = false;
+  if (motionHandler) { window.removeEventListener('devicemotion', motionHandler); motionHandler = null; }
+  if (geoWatchId !== null && 'geolocation' in navigator) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
+  $('btnSensor').disabled = false; $('btnSensorStop').disabled = true;
+  setStatus('スマホセンサ停止');
+});
+
+// CSV Recording & Save/Share Modal
+function appendSampleRow() {
+  const now = new Date();
+  const rowMarker = state.pendingMarkerSingle || '';
+  state.pendingMarkerSingle = '';
+  const regVals = registeredChannels.map((c) => c.latestValue ?? '');
+  const ai1CsvRaw = ai1Cfg.enabled ? state.ai1Raw : '';
+  const ai1CsvVal = ai1Cfg.enabled ? state.ai1Calc : '';
+
+  logRows.push([
+    now.toISOString(), now.getTime(), samplingMs, state.m5Ms, rowMarker,
+    state.spd, state.rpm, state.accCalVal, state.accRaw,
+    state.brkDisplay, state.brkRaw, state.brkSource, state.steerDeg,
+    ai1Cfg.name, ai1CsvRaw, ai1CsvVal,
+    state.soc, state.wtr, state.air, state.mg1, state.mg2, state.ev, state.shift,
+    state.lonG, state.latG, state.yawDegS, state.gpsSpdKmh, state.lat, state.lon, ...regVals
+  ].join(','));
+  $('btnSave').textContent = `CSV保存(${logRows.length - 1})`;
+  $('btnLoadCurrentLog').disabled = logRows.length <= 1;
+}
+
+function restartLogTimerIfRecording() {
+  if (!isRecording) return;
+  if (logTimer) { clearInterval(logTimer); logTimer = null; }
+  logTimer = setInterval(appendSampleRow, samplingMs);
+}
+
+$('samplingMsSelect').addEventListener('change', (e) => {
+  samplingMs = normalizeSamplingMs(e.target.value);
+  saveConfigs(); restartLogTimerIfRecording();
+  setStatus(`サンプリングを ${samplingMs}ms に変更しました`);
+});
+
+$('btnRec').addEventListener('click', () => {
+  if (!isRecording) {
+    isRecording = true;
+    const regNames = registeredChannels.map((c) => `ch_${c.name}`);
+    logRows = [[
+      'pc_iso_time','epoch_ms','sample_interval_ms','m5_ms','marker',
+      'spd_kmh','rpm','acc_pct','acc_raw_pct',
+      'brake','brake_raw','brake_src','steer_deg',
+      'ai1_name','ai1_raw','ai1_val',
+      'soc_pct','wtr_c','air_c','mg1_rpm','mg2_rpm','ev_mode','shift',
+      'lon_g','lat_g','yaw_deg_s','gps_spd_kmh','lat','lon', ...regNames
+    ].join(',')];
+    $('btnRec').textContent = '■ 停止'; $('btnRec').classList.add('recording'); $('btnSave').disabled = true;
+    restartLogTimerIfRecording();
+    setStatus(`CSV記録中 (${samplingMs}ms)`);
+  } else {
+    isRecording = false;
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+    $('btnRec').textContent = '● CSV記録'; $('btnRec').classList.remove('recording');
+    $('btnSave').disabled = logRows.length <= 1;
+    $('btnLoadCurrentLog').disabled = logRows.length <= 1;
+    setStatus(`記録停止（${logRows.length - 1}行）`);
+  }
+});
+
+function buildCsvFile(prefix) {
+  const fname = sanitizeBaseName(prefix, 'asteca_log');
+  const blob = new Blob([logRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  return typeof File !== 'undefined' ? new File([blob], fname, { type: 'text/csv' }) : { blob, fname };
+}
+
+$('btnSave').addEventListener('click', () => {
+  if (logRows.length <= 1) return;
+  $('modalRowCount').textContent = String(logRows.length - 1);
+  if (!$('measureCsvNameInput').value.trim()) {
+    $('measureCsvNameInput').value = `asteca_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`;
+  }
+  $('saveModal').classList.remove('hidden');
+});
+$('closeSaveModalBtn').addEventListener('click', () => $('saveModal').classList.add('hidden'));
+
+$('saveToDeviceBtn').addEventListener('click', async () => {
+  const saved = await saveTextWithPickerOrDownload(logRows.join('\n'), $('measureCsvNameInput').value, 'text/csv;charset=utf-8;');
+  $('saveModal').classList.add('hidden');
+  setStatus(saved ? `デバイスに保存完了: ${saved}` : '保存をキャンセルしました');
+});
+
+$('shareCsvFileBtn').addEventListener('click', async () => {
+  const memo = $('shareMemoInput').value.trim() || 'ASTECA 計測ログ';
+  const fileObj = buildCsvFile($('measureCsvNameInput').value || 'asteca_share');
+  $('saveModal').classList.add('hidden');
+  if (navigator.share && fileObj instanceof File && (!navigator.canShare || navigator.canShare({ files: [fileObj] }))) {
+    try {
+      await navigator.share({ title: 'ASTECA CSV', text: memo, files: [fileObj] });
+      setStatus('共有シートからCSVを送信しました');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { setStatus('共有をキャンセルしました'); return; }
+    }
+  }
+  const fname = await saveTextWithPickerOrDownload(logRows.join('\n'), $('measureCsvNameInput').value || 'asteca_teams');
+  window.open(`https://teams.microsoft.com/l/chat/0/0?message=${encodeURIComponent(memo + ' (' + fname + ')')}`, '_blank');
+  setStatus(`${fname || 'CSV'} を保存し、Teams共有画面を開きました`);
+});
+
+$('saveToGDriveBtn').addEventListener('click', async () => {
+  const fname = await saveTextWithPickerOrDownload(logRows.join('\n'), $('measureCsvNameInput').value || 'asteca_gdrive');
+  $('saveModal').classList.add('hidden');
+  window.open('https://drive.google.com/drive/my-drive', '_blank');
+  setStatus(`${fname || 'CSV'} を保存しました。開いたGoogleドライブへアップロードしてください`);
+});
+
+$('saveToOneDriveBtn').addEventListener('click', async () => {
+  const fname = await saveTextWithPickerOrDownload(logRows.join('\n'), $('measureCsvNameInput').value || 'asteca_onedrive');
+  $('saveModal').classList.add('hidden');
+  window.open('https://onedrive.live.com/', '_blank');
+  setStatus(`${fname || 'CSV'} を保存しました。開いたOneDriveへアップロードしてください`);
+});
+
+// =========================================================
+// CSV 解析（K1 / K2 カーソル・拡大・値/差分/時間・PNG/CSV保存）
+// =========================================================
+const csvAnalysis = {
+  headers: [],
+  rawLines: [],
+  rows: [],       // { tSec, epochMs, values: { col: num } }
+  numericCols: [],
+  selectedCol: '',
+  k1Idx: 0,
+  k2Idx: 0,
+  viewStartIdx: 0,
+  viewEndIdx: 0,
+  dragging: null // 'k1' | 'k2' | null
+};
+
+function parseCsvTextForAnalysis(text, sourceLabel) {
+  const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) { setStatus('CSVにデータ行がありません'); return; }
+  const headers = lines[0].split(',').map((h) => h.trim());
+  const epochColIdx = headers.indexOf('epoch_ms');
+  const numCols = [];
+  const parsedRows = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(',');
+    let tSec = (i - 1) * 0.01;
+    if (epochColIdx >= 0 && parts[epochColIdx] && !isNaN(Number(parts[epochColIdx]))) {
+      if (i === 1) {
+        parsedRows.push({ baseEpoch: Number(parts[epochColIdx]), tSec: 0, rawParts: parts, vals: {} });
+      } else {
+        const baseEp = parsedRows[0].baseEpoch ?? Number(parts[epochColIdx]);
+        tSec = (Number(parts[epochColIdx]) - baseEp) / 1000;
+        parsedRows.push({ tSec, rawParts: parts, vals: {} });
+      }
+    } else {
+      parsedRows.push({ tSec, rawParts: parts, vals: {} });
+    }
+  }
+  if (parsedRows[0] && parsedRows[0].baseEpoch !== undefined) delete parsedRows[0].baseEpoch;
+
+  headers.forEach((h, cIdx) => {
+    if (h === 'epoch_ms') return;
+    let numericCount = 0;
+    for (let r = 0; r < Math.min(parsedRows.length, 40); r++) {
+      const v = parsedRows[r].rawParts[cIdx];
+      if (v !== undefined && v !== '' && !isNaN(Number(v))) numericCount++;
+    }
+    if (numericCount > 0) numCols.push({ name: h, idx: cIdx });
+  });
+
+  if (!numCols.length) { setStatus('数値チャンネルが見つかりませんでした'); return; }
+
+  parsedRows.forEach((row) => {
+    numCols.forEach((col) => {
+      const v = Number(row.rawParts[col.idx]);
+      row.vals[col.name] = isNaN(v) ? null : v;
+    });
+  });
+
+  csvAnalysis.headers = headers;
+  csvAnalysis.rawLines = lines;
+  csvAnalysis.rows = parsedRows;
+  csvAnalysis.numericCols = numCols;
+  csvAnalysis.selectedCol = numCols.find((c) => c.name === 'spd_kmh')?.name || numCols[0].name;
+  csvAnalysis.k1Idx = 0;
+  csvAnalysis.k2Idx = Math.max(0, parsedRows.length - 1);
+  csvAnalysis.viewStartIdx = 0;
+  csvAnalysis.viewEndIdx = Math.max(1, parsedRows.length - 1);
+
+  const sel = $('analyzeChSelect');
+  sel.innerHTML = numCols.map((c) => `<option value="${c.name}" ${c.name === csvAnalysis.selectedCol ? 'selected' : ''}>${c.name}</option>`).join('');
+
+  $('csvLoadedInfo').textContent = `${sourceLabel} (${parsedRows.length}行 / ${numCols.length}ch)`;
+  $('btnZoomK1K2').disabled = false;
+  $('btnZoomReset').disabled = false;
+  $('btnSaveAnalysisPng').disabled = false;
+  $('btnSaveSliceCsv').disabled = false;
+
+  updateCursorReadouts();
+  drawAnalyzeCanvas();
+  setStatus(`解析用CSVを読み込みました: ${sourceLabel}（${parsedRows.length}行）`);
+}
+
+$('csvAnalyzeInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => parseCsvTextForAnalysis(reader.result, f.name);
+  reader.readAsText(f);
+});
+
+$('btnLoadCurrentLog').addEventListener('click', () => {
+  if (logRows.length <= 1) return;
+  parseCsvTextForAnalysis(logRows.join('\n'), '直近記録ログ');
+});
+
+$('analyzeChSelect').addEventListener('change', (e) => {
+  csvAnalysis.selectedCol = e.target.value;
+  updateCursorReadouts();
+  drawAnalyzeCanvas();
+});
+
+$('btnZoomK1K2').addEventListener('click', () => {
+  if (!csvAnalysis.rows.length) return;
+  const a = Math.min(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  const b = Math.max(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  if (b - a < 1) { setStatus('K1とK2の間隔を広げてください'); return; }
+  csvAnalysis.viewStartIdx = a;
+  csvAnalysis.viewEndIdx = b;
+  drawAnalyzeCanvas();
+  setStatus(`K1〜K2 区間（${b - a + 1}点）を拡大表示しました`);
+});
+
+$('btnZoomReset').addEventListener('click', () => {
+  if (!csvAnalysis.rows.length) return;
+  csvAnalysis.viewStartIdx = 0;
+  csvAnalysis.viewEndIdx = Math.max(1, csvAnalysis.rows.length - 1);
+  drawAnalyzeCanvas();
+  setStatus('全区間表示に戻しました');
+});
+
+$('btnSaveAnalysisPng').addEventListener('click', () => {
+  if (!csvAnalysis.rows.length) return;
+  drawAnalyzeCanvas();
+  const c = $('analyzeCanvas');
+  const link = document.createElement('a');
+  const fname = sanitizeBaseName(`${csvAnalysis.selectedCol}_K1K2_analysis`, 'asteca_analysis').replace(/\.csv$/i, '.png');
+  link.download = fname;
+  link.href = c.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setStatus(`解析画像を保存しました: ${fname}`);
+});
+
+$('btnSaveSliceCsv').addEventListener('click', async () => {
+  if (!csvAnalysis.rows.length) return;
+  const startIdx = Math.min(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  const endIdx = Math.max(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  const slicedLines = [csvAnalysis.headers.join(',')];
+  for (let i = startIdx; i <= endIdx; i++) {
+    slicedLines.push(csvAnalysis.rawLines[i + 1]);
+  }
+  const defaultName = `asteca_slice_K1_${startIdx}_K2_${endIdx}`;
+  const saved = await saveTextWithPickerOrDownload(slicedLines.join('\n'), defaultName, 'text/csv;charset=utf-8;');
+  setStatus(saved ? `切り出し区間CSVを保存しました: ${saved}（${endIdx - startIdx + 1}行）` : '保存をキャンセルしました');
+});
+
+function updateCursorReadouts() {
+  const rows = csvAnalysis.rows;
+  const col = csvAnalysis.selectedCol;
+  if (!rows.length || !col) return;
+
+  const r1 = rows[Math.max(0, Math.min(rows.length - 1, csvAnalysis.k1Idx))];
+  const r2 = rows[Math.max(0, Math.min(rows.length - 1, csvAnalysis.k2Idx))];
+  const v1 = r1.vals[col];
+  const v2 = r2.vals[col];
+
+  $('k1ValReadout').textContent = (v1 !== null && v1 !== undefined) ? String(v1) : '---';
+  $('k2ValReadout').textContent = (v2 !== null && v2 !== undefined) ? String(v2) : '---';
+  $('k1TimeReadout').textContent = `t = ${r1.tSec.toFixed(3)} s (#${csvAnalysis.k1Idx})`;
+  $('k2TimeReadout').textContent = `t = ${r2.tSec.toFixed(3)} s (#${csvAnalysis.k2Idx})`;
+
+  if (v1 !== null && v2 !== null && !isNaN(v1) && !isNaN(v2)) {
+    const diff = Number((v2 - v1).toFixed(3));
+    $('kDiffValReadout').textContent = `${diff >= 0 ? '+' : ''}${diff}`;
+  } else {
+    $('kDiffValReadout').textContent = '---';
+  }
+
+  const dt = Math.abs(r2.tSec - r1.tSec);
+  $('kDurationReadout').textContent = `${dt.toFixed(3)} s`;
+
+  const lo = Math.min(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  const hi = Math.max(csvAnalysis.k1Idx, csvAnalysis.k2Idx);
+  let minV = Infinity, maxV = -Infinity;
+  for (let i = lo; i <= hi; i++) {
+    const vv = rows[i].vals[col];
+    if (vv !== null && !isNaN(vv)) {
+      if (vv < minV) minV = vv;
+      if (vv > maxV) maxV = vv;
+    }
+  }
+  $('kMinMaxReadout').textContent = (minV !== Infinity) ? `Min:${minV} / Max:${maxV}` : 'Min/Max: ---';
+  $('kSampleCountReadout').textContent = `区間サンプル: ${hi - lo + 1} 点`;
+}
+
+function idxToAnalyzeX(idx, width) {
+  const padL = 44, padR = 14;
+  const span = Math.max(1, csvAnalysis.viewEndIdx - csvAnalysis.viewStartIdx);
+  const ratio = Math.max(0, Math.min(1, (idx - csvAnalysis.viewStartIdx) / span));
+  return padL + ratio * (width - padL - padR);
+}
+
+function clientXToAnalyzeIdx(clientX) {
+  const canvas = $('analyzeCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / Math.max(1, rect.width);
+  const x = (clientX - rect.left) * scaleX;
+  const padL = 44, padR = 14;
+  const ratio = Math.max(0, Math.min(1, (x - padL) / Math.max(1, canvas.width - padL - padR)));
+  const idx = Math.round(csvAnalysis.viewStartIdx + ratio * (csvAnalysis.viewEndIdx - csvAnalysis.viewStartIdx));
+  return Math.max(0, Math.min(csvAnalysis.rows.length - 1, idx));
+}
+
+function drawAnalyzeCanvas() {
+  const canvas = $('analyzeCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#050c17';
+  ctx.fillRect(0, 0, w, h);
+
+  const rows = csvAnalysis.rows;
+  const col = csvAnalysis.selectedCol;
+  if (!rows.length || !col) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('CSVを読み込むとK1/K2カーソル付きの解析波形が表示されます', 24, h / 2);
+    return;
+  }
+
+  const sIdx = Math.max(0, Math.min(rows.length - 1, csvAnalysis.viewStartIdx));
+  const eIdx = Math.max(sIdx + 1, Math.min(rows.length - 1, csvAnalysis.viewEndIdx));
+  const padL = 44, padR = 14, padT = 22, padB = 24;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  let minV = Infinity, maxV = -Infinity;
+  for (let i = sIdx; i <= eIdx; i++) {
+    const v = rows[i].vals[col];
+    if (v !== null && !isNaN(v)) {
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+  }
+  if (!isFinite(minV) || !isFinite(maxV)) { minV = 0; maxV = 1; }
+  if (Math.abs(maxV - minV) < 1e-6) { minV -= 1; maxV += 1; }
+
+  // K1〜K2 選択範囲の背景ハイライト
+  const x1 = idxToAnalyzeX(csvAnalysis.k1Idx, w);
+  const x2 = idxToAnalyzeX(csvAnalysis.k2Idx, w);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+  ctx.fillRect(Math.min(x1, x2), padT, Math.abs(x2 - x1), plotH);
+
+  // グリッド＆Y軸ラベル
+  ctx.strokeStyle = '#172d46';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px monospace';
+  for (let g = 0; g <= 4; g++) {
+    const ratio = g / 4;
+    const gy = padT + ratio * plotH;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+    const yVal = maxV - ratio * (maxV - minV);
+    ctx.fillText(yVal.toFixed(1), 4, gy + 3);
+  }
+
+  // 波形ライン描画
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  let started = false;
+  for (let i = sIdx; i <= eIdx; i++) {
+    const v = rows[i].vals[col];
+    if (v === null || isNaN(v)) { started = false; continue; }
+    const x = idxToAnalyzeX(i, w);
+    const norm = (v - minV) / (maxV - minV);
+    const y = padT + (1 - norm) * plotH;
+    if (!started) { ctx.moveTo(x, y); started = true; }
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // X軸時間ラベル
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px monospace';
+  ctx.fillText(`${rows[sIdx].tSec.toFixed(2)}s`, padL, h - 6);
+  const endTxt = `${rows[eIdx].tSec.toFixed(2)}s`;
+  ctx.fillText(endTxt, w - padR - ctx.measureText(endTxt).width, h - 6);
+
+  // K1 バー（黄色）
+  drawCursorBar(ctx, x1, padT, padB, h, '#eab308', 'K1');
+  // K2 バー（橙色）
+  drawCursorBar(ctx, x2, padT, padB, h, '#fb923c', 'K2');
+}
+
+function drawCursorBar(ctx, x, padT, padB, h, color, label) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, padT);
+  ctx.lineTo(x, h - padB);
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, padT - 7, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#050c17';
+  ctx.font = 'bold 9px sans-serif';
+  ctx.fillText(label, x - (label === 'K1' ? 5 : 5), padT - 4);
+}
+
+function beginCursorDrag(clientX) {
+  if (!csvAnalysis.rows.length) return;
+  const canvas = $('analyzeCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = (clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
+  const x1 = idxToAnalyzeX(csvAnalysis.k1Idx, canvas.width);
+  const x2 = idxToAnalyzeX(csvAnalysis.k2Idx, canvas.width);
+  csvAnalysis.dragging = Math.abs(x - x1) <= Math.abs(x - x2) ? 'k1' : 'k2';
+  moveCursorDrag(clientX);
+}
+
+function moveCursorDrag(clientX) {
+  if (!csvAnalysis.dragging || !csvAnalysis.rows.length) return;
+  const idx = clientXToAnalyzeIdx(clientX);
+  if (csvAnalysis.dragging === 'k1') csvAnalysis.k1Idx = idx;
+  else if (csvAnalysis.dragging === 'k2') csvAnalysis.k2Idx = idx;
+  updateCursorReadouts();
+  drawAnalyzeCanvas();
+}
+
+function endCursorDrag() { csvAnalysis.dragging = null; }
+
+$('analyzeCanvas').addEventListener('mousedown', (e) => beginCursorDrag(e.clientX));
+window.addEventListener('mousemove', (e) => { if (csvAnalysis.dragging) moveCursorDrag(e.clientX); });
+window.addEventListener('mouseup', endCursorDrag);
+
+$('analyzeCanvas').addEventListener('touchstart', (e) => {
+  if (e.touches && e.touches[0]) { e.preventDefault(); beginCursorDrag(e.touches[0].clientX); }
+}, { passive: false });
+window.addEventListener('touchmove', (e) => {
+  if (csvAnalysis.dragging && e.touches && e.touches[0]) { e.preventDefault(); moveCursorDrag(e.touches[0].clientX); }
+}, { passive: false });
+window.addEventListener('touchend', endCursorDrag);
+
+// =========================================================
+// Mode 2: CAN解析モード（ノイズ低減：中央値＋再現性スコア）
+// =========================================================
+const STEP_FLOWS = {
+  steer: ['一番左に切って記録', '中立にして記録', '一番右に切って記録'],
+  brake: ['ブレーキOFFで記録', 'ブレーキONで記録'],
+  accel: ['アクセル0%で記録', 'アクセル踏み込みで記録'],
+  drive_mode: ['切替前で記録', '切替後で記録'],
+  custom1: ['MIN/OFF状態で記録', 'MAX/ON状態で記録']
+};
+let scanActive = false, currentStepIdx = 0, stepSnapshots = [];
+let candidateScores = new Map(), selectedCandidateKey = '';
+const latestByteByKey = new Map();
+const recentSamplesByKey = new Map(); // 直近8サンプルを保持して中央値・変動幅を算出
+
+function medianOf(arr) {
+  if (!arr || !arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function refreshCustomChMetaVisibility() {
+  $('customChMetaBox').classList.toggle('hidden', $('targetChSelect').value !== 'custom1');
+}
+function refreshStepGuideUi() {
+  const flow = STEP_FLOWS[$('targetChSelect').value] || STEP_FLOWS.custom1;
+  if (currentStepIdx < flow.length) {
+    $('guideStepTitle').textContent = `手順 ${currentStepIdx + 1}/${flow.length}: ${flow[currentStepIdx]}`;
+    $('btnRecordStep').disabled = false;
+  } else {
+    $('guideStepTitle').textContent = '全ステップ完了！ノイズ除去後の上位5候補から選択してください。';
+    $('btnRecordStep').disabled = true;
+  }
+  $('stepLogSummary').textContent = `記録ステップ: ${stepSnapshots.length}/${flow.length}`;
+}
+
+$('targetChSelect').addEventListener('change', () => {
+  refreshCustomChMetaVisibility(); currentStepIdx = 0; stepSnapshots = []; refreshStepGuideUi();
+});
+$('btnStartScan').addEventListener('click', () => {
+  scanActive = !scanActive;
+  $('btnStartScan').textContent = scanActive ? '■ CAN解析 停止' : 'CAN解析 開始';
+});
+$('btnResetSteps').addEventListener('click', () => {
+  currentStepIdx = 0; stepSnapshots = []; candidateScores.clear(); selectedCandidateKey = '';
+  $('top5CandidatesList').innerHTML = ''; refreshStepGuideUi();
+});
+$('btnClearScan').addEventListener('click', () => {
+  latestByteByKey.clear(); recentSamplesByKey.clear(); currentStepIdx = 0; stepSnapshots = []; candidateScores.clear(); selectedCandidateKey = '';
+  $('top5CandidatesList').innerHTML = ''; refreshStepGuideUi();
+});
+$('btnRecordStep').addEventListener('click', () => {
+  // 各キーの直近サンプル中央値＋ジッタを記録
+  const snap = new Map();
+  recentSamplesByKey.forEach((buf, key) => {
+    if (!buf.length) return;
+    const med = Math.round(medianOf(buf));
+    const jitter = Math.max(...buf) - Math.min(...buf);
+    snap.set(key, { med, jitter });
+  });
+  stepSnapshots.push(snap);
+  if (stepSnapshots.length >= 2) recomputeTop5Candidates();
+  currentStepIdx += 1;
+  refreshStepGuideUi();
+});
+
+function recomputeTop5Candidates() {
+  candidateScores.clear();
+  const minDelta = Math.max(1, Number($('minDeltaInput').value) || 4);
+  const filterCounter = $('ignoreCounterChk').checked;
+  const allKeys = new Set();
+  stepSnapshots.forEach((s) => s.forEach((_, k) => allKeys.add(k)));
+
+  allKeys.forEach((key) => {
+    const entries = stepSnapshots.map((s) => s.get(key)).filter((v) => v !== undefined);
+    if (entries.length < 2) return;
+    const meds = entries.map((e) => e.med);
+    const avgJitter = entries.reduce((acc, e) => acc + e.jitter, 0) / entries.length;
+
+    // ステップ間変化量と方向の一貫性（符号反転ペナルティ）
+    let netSpan = Math.max(...meds) - Math.min(...meds);
+    if (netSpan < minDelta) return;
+
+    let stepDiffs = [];
+    for (let i = 1; i < meds.length; i++) stepDiffs.push(meds[i] - meds[i - 1]);
+
+    // ステップごとの小さなランダム揺れが極端に大きいカウンタ／ノイズを抑制
+    const nonZeroDiffs = stepDiffs.filter((d) => Math.abs(d) >= 1);
+    let signFlipCount = 0;
+    for (let i = 1; i < nonZeroDiffs.length; i++) {
+      if (Math.sign(nonZeroDiffs[i]) !== Math.sign(nonZeroDiffs[i - 1])) signFlipCount++;
+    }
+    if (filterCounter && signFlipCount >= 2 && meds.length <= 3) return;
+
+    // 再現性スコア: 有効変化幅からステップ内ジッタ＆符号反転を減点
+    const score = Math.max(0, Math.round(netSpan * 2 - avgJitter * 0.8 - signFlipCount * 8));
+    if (score <= 0) return;
+
+    const [idHex, bStr] = key.split('_');
+    candidateScores.set(key, {
+      key, id: idHex, byteIdx: Number(bStr), score,
+      minVal: Math.min(...meds),
+      midVal: meds.length >= 3 ? meds[1] : Math.round((Math.min(...meds) + Math.max(...meds)) / 2),
+      maxVal: Math.max(...meds)
+    });
+  });
+
+  const top5 = Array.from(candidateScores.values()).sort((a, b) => b.score - a.score).slice(0, 5);
+  if (!top5.length) {
+    $('top5CandidatesList').innerHTML = '<div style="font-size:10.5px; color:var(--muted);">条件に合う候補がありません（最小変化幅を下げるか、操作を安定させて記録してください）。</div>';
+    return;
+  }
+  if (!selectedCandidateKey) applyCandidateToCalInputs(top5[0]);
+  $('top5CandidatesList').innerHTML = top5.map((c, idx) => {
+    const sel = c.key === selectedCandidateKey || (!selectedCandidateKey && idx === 0);
+    return `<div class="cand-card ${sel ? 'selected' : ''}" onclick="selectTop5Candidate('${c.key}')">
+      <div><strong class="mono" style="color:#fbbf24;">#${idx + 1} ID:${c.id} / B${c.byteIdx}</strong>
+      <span style="font-size:10.5px; color:var(--muted);"> MIN:${c.minVal} MID:${c.midVal} MAX:${c.maxVal} (スコア:${c.score})</span></div>
+      <button class="${sel ? 'ok' : 'cyan'}" style="padding:3px 7px; font-size:10px;">${sel ? '選択中' : '選出'}</button>
+    </div>`;
+  }).join('');
+}
+
+function applyCandidateToCalInputs(c) {
+  selectedCandidateKey = c.key;
+  $('chCanIdInput').value = c.id; $('chByteIdxInput').value = c.byteIdx;
+  $('chMinValInput').value = c.minVal; $('chMidValInput').value = c.midVal; $('chMaxValInput').value = c.maxVal;
+}
+window.selectTop5Candidate = (key) => {
+  const c = candidateScores.get(key);
+  if (c) { applyCandidateToCalInputs(c); recomputeTop5Candidates(); }
+};
+
+function getCurrentChannelMeta() {
+  const sel = $('targetChSelect').value;
+  if (sel === 'steer') return { name: 'STEER_DEG', kind: 'pct' };
+  if (sel === 'brake') return { name: 'BRAKE_CAN', kind: 'onoff' };
+  if (sel === 'accel') return { name: 'ACCEL_CAN', kind: 'pct' };
+  if (sel === 'drive_mode') return { name: 'DRIVE_MODE', kind: 'onoff' };
+  return { name: ($('customChNameInput').value || '').trim() || 'CH_CUSTOM_1', kind: $('customChTypeSelect').value || 'pct' };
+}
+
+function computeCalibratedChValue(ch, rawByte) {
+  const lsb = Number(ch.lsb) || 1;
+  if (ch.kind === 'onoff') return rawByte >= (Number(ch.minVal) + Number(ch.maxVal)) / 2 ? 1 : 0;
+  if (ch.name.toUpperCase().includes('STEER')) {
+    const mid = Number(ch.midVal) || 128;
+    const span = Math.max(1, Math.abs(Number(ch.maxVal) - mid));
+    const deg = Number((((rawByte - mid) / span) * 540 * lsb).toFixed(1));
+    state.steerDeg = String(deg);
+    $('vStr').textContent = state.steerDeg;
+    return deg;
+  }
+  const minV = Number(ch.minVal) || 0, maxV = Number(ch.maxVal) || 255;
+  const span = maxV - minV;
+  if (Math.abs(span) < 0.001) return Number((rawByte * lsb).toFixed(1));
+  return Number(Math.max(0, Math.min(100, ((rawByte - minV) / span) * 100 * lsb)).toFixed(1));
+}
+
+function renderCustomChannelKpis() {
+  const grid = $('customChKpiGrid');
+  if (!registeredChannels.length) { grid.innerHTML = ''; return; }
+  grid.innerHTML = registeredChannels.map((ch, idx) => {
+    const color = CUSTOM_PALETTE[idx % CUSTOM_PALETTE.length];
+    ch._color = color;
+    const chKey = `reg_${ch.name}`;
+    const activeCls = selectedWaveChannels.has(chKey) ? 'active-wave' : '';
+    const dispVal = ch.latestValue !== undefined && ch.latestValue !== ''
+      ? (ch.kind === 'onoff' ? (ch.latestValue ? 'ON(1)' : 'OFF(0)') : `${ch.latestValue}%`) : '---';
+    return `<div class="kpi ${activeCls}" data-ch="${chKey}" style="border-color:${color};">
+      <div class="kpi-lbl" style="color:${color};">${ch.name}</div>
+      <div class="kpi-val" style="color:${color};">${dispVal}</div>
+      <div class="kpi-sub">${ch.canId}:B${ch.byteIdx}</div>
+    </div>`;
+  }).join('');
+  bindDigitalCardClicks(); refreshWaveSelectionUi();
+}
+
+function renderRegisteredChannelsTable() {
+  const tbody = $('registeredChBody');
+  if (!registeredChannels.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">未登録</td></tr>';
+    return;
+  }
+  tbody.innerHTML = registeredChannels.map((ch, idx) => `<tr>
+    <td><strong>${ch.name}</strong></td><td>${ch.kind === 'onoff' ? 'ON/OFF' : '%'}</td>
+    <td class="mono">${ch.canId}:B${ch.byteIdx}</td><td class="mono">${ch.minVal}/${ch.midVal}/${ch.maxVal}</td>
+    <td class="mono">${ch.lsb}</td>
+    <td><button class="rec" style="padding:2px 6px; font-size:10px;" onclick="removeRegisteredCh(${idx})">削除</button></td>
+  </tr>`).join('');
+}
+window.removeRegisteredCh = (idx) => {
+  const removed = registeredChannels[idx];
+  if (removed) selectedWaveChannels.delete(`reg_${removed.name}`);
+  registeredChannels.splice(idx, 1); saveConfigs(); renderRegisteredChannelsTable(); renderCustomChannelKpis();
+};
+
+$('btnRegisterCh').addEventListener('click', () => {
+  const canId = $('chCanIdInput').value.trim().toUpperCase();
+  if (!canId) { setStatus('CAN IDを入力してください'); return; }
+  const meta = getCurrentChannelMeta();
+  const entry = {
+    name: meta.name, kind: meta.kind, canId,
+    byteIdx: Number($('chByteIdxInput').value) || 0,
+    minVal: Number($('chMinValInput').value) || 0,
+    midVal: Number($('chMidValInput').value) || 128,
+    maxVal: Number($('chMaxValInput').value) || 255,
+    lsb: Number($('chLsbInput').value) || 1,
+    latestValue: ''
+  };
+  const idx = registeredChannels.findIndex((r) => r.name === entry.name);
+  if (idx >= 0) registeredChannels[idx] = entry; else registeredChannels.push(entry);
+  saveConfigs(); renderRegisteredChannelsTable(); renderCustomChannelKpis();
+  setStatus(`チャンネル [${entry.name}] を登録しました`);
+});
+$('btnGoMeasureApply').addEventListener('click', () => { renderCustomChannelKpis(); switchMode('measure'); });
+
+// =========================================================
+// Mode 3: Dump & Replay（名前を付けて保存対応）
+// =========================================================
+let dumpRecording = false, dumpLines = [];
+const dumpQueue = [];
+let replayLines = [], replayIndex = 0, replayTimer = null, isReplaying = false;
+
+function processDumpFrame(ms, idHex, bytes) {
+  const hexBytes = bytes.map((b) => Number(b).toString(16).toUpperCase().padStart(2, '0'));
+  const dumpLine = `${ms},${idHex},${hexBytes.length},${hexBytes.join(',')}`;
+  if (dumpRecording) {
+    dumpLines.push(dumpLine);
+    $('dumpCountLbl').textContent = `DUMP: ${dumpLines.length}行`;
+    $('btnDumpDownload').disabled = dumpLines.length === 0;
+  }
+  dumpQueue.push(dumpLine);
+  if (dumpQueue.length > 200) dumpQueue.shift();
+
+  for (let i = 0; i < bytes.length; i++) {
+    const key = `${idHex}_${i}`;
+    latestByteByKey.set(key, bytes[i]);
+    const buf = recentSamplesByKey.get(key) || [];
+    buf.push(bytes[i]);
+    if (buf.length > 8) buf.shift();
+    recentSamplesByKey.set(key, buf);
+  }
+
+  let changed = false;
+  for (const ch of registeredChannels) {
+    if (ch.canId && ch.canId.toUpperCase() === idHex && bytes[ch.byteIdx] !== undefined) {
+      ch.latestValue = computeCalibratedChValue(ch, bytes[ch.byteIdx]);
+      changed = true;
+    }
+  }
+  if (changed) renderCustomChannelKpis();
+}
+
+setInterval(() => {
+  if (!dumpQueue.length) return;
+  const box = $('dumpStreamBox');
+  const frag = document.createDocumentFragment();
+  while (dumpQueue.length > 0) {
+    const div = document.createElement('div');
+    div.textContent = dumpQueue.shift();
+    frag.appendChild(div);
+  }
+  box.appendChild(frag);
+  while (box.childNodes.length > 70) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+  const idCount = new Set(Array.from(latestByteByKey.keys()).map((k) => k.split('_')[0])).size;
+  $('canActiveIdsLbl').textContent = `監視ID数: ${idCount}`;
+}, 80);
+
+$('btnDumpStart').addEventListener('click', () => {
+  dumpRecording = !dumpRecording;
+  $('btnDumpStart').textContent = dumpRecording ? '■ DUMP停止' : '● DUMP記録';
+  $('btnDumpStart').classList.toggle('recording', dumpRecording);
+  setStatus(dumpRecording ? 'CAN_DUMP 記録中...' : `CAN_DUMP 記録停止（${dumpLines.length}行）`);
+});
+
+$('btnDumpDownload').addEventListener('click', async () => {
+  if (!dumpLines.length) return;
+  const csvContent = ['ms,id,dlc,b0,b1,b2,b3,b4,b5,b6,b7', ...dumpLines].join('\n');
+  const savedName = await saveTextWithPickerOrDownload(csvContent, $('dumpFileNameInput').value, 'text/csv;charset=utf-8;');
+  setStatus(savedName ? `DUMPを保存しました: ${savedName}（${dumpLines.length}行）` : 'DUMP保存をキャンセルしました');
+});
+
+$('btnDumpClear').addEventListener('click', () => {
+  dumpLines = []; dumpQueue.length = 0;
+  $('dumpCountLbl').textContent = 'DUMP: 0行'; $('btnDumpDownload').disabled = true; $('dumpStreamBox').textContent = '';
+  setStatus('DUMPデータをクリアしました');
+});
+
+$('dumpFileInput').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    replayLines = String(reader.result || '').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('ms,id'));
+    replayIndex = 0; $('btnReplayToggle').disabled = replayLines.length === 0;
+    $('replayProgressLbl').textContent = `0 / ${replayLines.length}`;
+    setStatus(`DUMPログ読込完了: ${file.name}（${replayLines.length}行）`);
+  };
+  reader.readAsText(file);
+});
+
+function stopReplay() {
+  isReplaying = false; if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+  $('btnReplayToggle').textContent = '▶ DUMP再生 開始'; $('simBadge').classList.add('hidden');
+}
+$('btnReplayToggle').addEventListener('click', () => {
+  if (isReplaying) { stopReplay(); return; }
+  if (!replayLines.length) return;
+  isReplaying = true; $('btnReplayToggle').textContent = '■ DUMP再生 停止'; $('simBadge').classList.remove('hidden');
+  const mult = Math.max(1, Number($('replaySpeedSelect').value) || 1);
+  replayTimer = setInterval(() => {
+    if (replayIndex >= replayLines.length) {
+      if ($('replayLoopChk').checked) replayIndex = 0; else { stopReplay(); return; }
+    }
+    const line = replayLines[replayIndex++];
+    $('replayProgressLbl').textContent = `${replayIndex} / ${replayLines.length}`;
+    const p = line.split(',');
+    if (p.length >= 5 && /^[0-9A-Fa-f]+$/.test(p[1])) {
+      processDumpFrame(p[0], p[1].toUpperCase(), p.slice(3, 11).filter((x) => x !== '').map((h) => parseInt(h, 16) || 0));
+    }
+  }, Math.max(15, Math.round(100 / mult)));
+});
+
+// =========================================================
+// Canvas: Live Waveform & G-Ball / Map
+// =========================================================
+let subVizMode = 'gball';
+$('vizGBall').addEventListener('click', () => { subVizMode = 'gball'; $('vizGBall').classList.add('active'); $('vizMap').classList.remove('active'); });
+$('vizMap').addEventListener('click', () => { subVizMode = 'map'; $('vizMap').classList.add('active'); $('vizGBall').classList.remove('active'); });
+
+setInterval(() => {
+  const nowMs = Date.now();
+  const oneShotMarker = state.pendingMarkerSingle || '';
+  state.pendingMarkerSingle = '';
+  const vals = {
+    spd: Number(state.spd) || 0, rpm: Number(state.rpm) || 0, acc: Number(state.accCalVal) || 0,
+    brk: Number(state.brkDisplay) || 0, str: Number(state.steerDeg) || 0, soc: Number(state.soc) || 0,
+    wtr: Number(state.wtr) || 0, air: Number(state.air) || 0, mg1: Number(state.mg1) || 0,
+    mg2: Number(state.mg2) || 0, ai1: ai1Cfg.enabled ? (Number(state.ai1Calc) || 0) : 0,
+    lon: state.lonGNum, lat: state.latGNum, yaw: Number(state.yawDegS) || 0, gpsspd: Number(state.gpsSpdKmh) || 0
+  };
+  registeredChannels.forEach((ch) => { vals[`reg_${ch.name}`] = Number(ch.latestValue) || 0; });
+  waveSeries.push({ t: nowMs, marker: oneShotMarker, vals });
+  if (waveSeries.length > 160) waveSeries.shift();
+}, 50);
+
+setInterval(() => {
+  const nowMs = Date.now();
+  state.smoothLonG += (state.lonGNum - state.smoothLonG) * 0.22;
+  state.smoothLatG += (state.latGNum - state.smoothLatG) * 0.22;
+  gBallTrail.push({ t: nowMs, lon: state.smoothLonG, lat: state.smoothLatG });
+  const cutoff = nowMs - (Number($('gTrailSecSelect').value) || 15) * 1000;
+  while (gBallTrail.length > 0 && gBallTrail[0].t < cutoff) gBallTrail.shift();
+}, 100);
+
+function renderLoop() {
+  drawWaveformCanvas();
+  drawSubCanvas();
+  requestAnimationFrame(renderLoop);
+}
+
+function drawWaveformCanvas() {
+  const ctx = $('waveCanvas').getContext('2d');
+  const w = $('waveCanvas').width, h = $('waveCanvas').height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#19324d'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+  waveSeries.forEach((pt, idx) => {
+    if (pt.marker) {
+      const x = (idx / Math.max(1, waveSeries.length - 1)) * w;
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(pt.marker, x + 2, 11);
+    }
+  });
+
+  if (!selectedWaveChannels.size || waveSeries.length <= 1) return;
+  Array.from(selectedWaveChannels).forEach((chKey, cIdx) => {
+    const meta = getChannelMeta(chKey);
+    let minV = Infinity, maxV = -Infinity;
+    for (const pt of waveSeries) {
+      const v = Number(pt.vals[chKey] ?? 0);
+      if (v < minV) minV = v; if (v > maxV) maxV = v;
+    }
+    if (maxV - minV < meta.minSpan) {
+      const mid = (maxV + minV) / 2;
+      minV = mid - meta.minSpan / 2; maxV = mid + meta.minSpan / 2;
+    }
+    const span = Math.max(1e-6, maxV - minV);
+    ctx.strokeStyle = meta.color; ctx.lineWidth = 2.2; ctx.beginPath();
+    waveSeries.forEach((pt, idx) => {
+      const v = Number(pt.vals[chKey] ?? 0);
+      const norm = Math.max(0, Math.min(1, (v - minV) / span));
+      const x = (idx / (waveSeries.length - 1)) * w;
+      const y = h - 16 - norm * (h - 28);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.fillStyle = meta.color; ctx.font = 'bold 10px monospace';
+    const rangeTxt = `${meta.label}: ${minV.toFixed(2)}〜${maxV.toFixed(2)}`;
+    ctx.fillText(rangeTxt, w - ctx.measureText(rangeTxt).width - 6, 12 + cIdx * 12);
+  });
+}
+
+function drawSubCanvas() {
+  const ctx = $('subCanvas').getContext('2d');
+  const w = $('subCanvas').width, h = $('subCanvas').height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (subVizMode === 'gball') {
+    const gMax = Number($('gMaxSelect').value) || 1.0;
+    const cx = w / 2, cy = h / 2 + 2;
+    const rMax = Math.min(w * 0.40, h * 0.40);
+
+    [1.0, 0.5].forEach((ratio) => {
+      ctx.strokeStyle = ratio === 1.0 ? '#475569' : '#1e3a5f';
+      ctx.lineWidth = ratio === 1.0 ? 2 : 1;
+      ctx.beginPath(); ctx.arc(cx, cy, rMax * ratio, 0, Math.PI * 2); ctx.stroke();
+    });
+    const gToX = (latG) => cx - Math.max(-1, Math.min(1, latG / gMax)) * rMax;
+    const gToY = (lonG) => cy + Math.max(-1, Math.min(1, lonG / gMax)) * rMax;
+
+    if (gBallTrail.length > 1) {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+      gBallTrail.forEach((pt, i) => {
+        const x = gToX(pt.lat), y = gToY(pt.lon);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(gToX(state.smoothLatG), gToY(state.smoothLonG), 7, 0, Math.PI * 2); ctx.fill();
+  } else {
+    if (!gpsTrack.length) return;
+    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+    gpsTrack.forEach((p) => {
+      if (p.lat < minLat) minLat = p.lat; if (p.lat > maxLat) maxLat = p.lat;
+      if (p.lon < minLon) minLon = p.lon; if (p.lon > maxLon) maxLon = p.lon;
+    });
+    const spanLat = Math.max(0.0005, (maxLat - minLat) * 1.2);
+    const spanLon = Math.max(0.0005, (maxLon - minLon) * 1.2);
+    const midLat = (minLat + maxLat) / 2, midLon = (minLon + maxLon) / 2;
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.beginPath();
+    gpsTrack.forEach((p, i) => {
+      const x = w - (((p.lat - (midLat - spanLat / 2)) / spanLat) * (w - 40) + 20);
+      const y = ((p.lon - (midLon - spanLon / 2)) / spanLon) * (h - 40) + 20;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+
+// Init
+loadConfigs();
+$('samplingMsSelect').value = String(samplingMs);
+refreshOsBadge();
+refreshAccCalUi();
+refreshAi1Ui();
+updateAccelUi();
+updateBrakeUi();
+refreshCustomChMetaVisibility();
+refreshStepGuideUi();
+renderRegisteredChannelsTable();
+renderCustomChannelKpis();
+bindDigitalCardClicks();
+refreshWaveSelectionUi();
+drawAnalyzeCanvas();
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
