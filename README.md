@@ -1,2 +1,2 @@
-# asteca-v7.1
+# ASTECA-v7.1
 SmartPhoneMeasurementTool
